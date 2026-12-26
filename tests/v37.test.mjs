@@ -1,0 +1,10 @@
+import { createRequire } from "node:module"; const { chromium } = createRequire(import.meta.url)("playwright");
+const br = await chromium.launch(); let f = 0; const ck = (n, c) => { console.log(c ? "PASS" : "FAIL", n); if (!c) f++; };
+const p = await (await br.newContext({ viewport: { width: 1360, height: 860 } })).newPage(); await p.goto("http://127.0.0.1:3111/", { waitUntil: "networkidle" });
+await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await p.waitForTimeout(2200);
+ck("footer wordmark revealed", await p.evaluate(() => document.querySelector(".wm-reveal")?.classList.contains("drawn")));
+ck("footer hairlines drawn", await p.evaluate(() => document.querySelectorAll("footer .draw-top.drawn").length >= 2));
+await p.goto("http://127.0.0.1:3111/c/women", { waitUntil: "networkidle" }); await p.waitForTimeout(800);
+await p.getByRole("button", { name: /to wishlist/i }).first().click(); await p.waitForTimeout(150);
+ck("heart popping", await p.evaluate(() => { const b = document.querySelector('.heart-btn[aria-pressed="true"] svg'); return !!b && getComputedStyle(b).animationName === "heart-pop"; }));
+await br.close(); console.log(f ? "FAILED" : "ALL V37 PASS"); process.exit(f ? 1 : 0);

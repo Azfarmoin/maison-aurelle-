@@ -1,0 +1,12 @@
+import { createRequire } from "node:module"; const { chromium } = createRequire(import.meta.url)("playwright");
+const B = "http://127.0.0.1:3111"; const br = await chromium.launch(); let fails = 0; const ck = (n, c) => { console.log(c ? "PASS" : "FAIL", n); if (!c) fails++; };
+const p = await (await br.newContext({ viewport: { width: 1360, height: 860 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+await p.goto(B + "/", { waitUntil: "networkidle" }); await p.waitForTimeout(800);
+const sec = p.locator('section[aria-label="Departments"]'); ck("showcase exists", (await sec.count()) === 1);
+const strip = sec.locator(".scroll-x"); const sw = await strip.evaluate((e) => e.scrollWidth - e.clientWidth); ck("strip is scrollable natively", sw > 200);
+await sec.getByRole("button", { name: "Next departments" }).click(); await p.waitForTimeout(900); ck("next arrow scrolls strip", (await strip.evaluate((e) => e.scrollLeft)) > 100);
+ck("section is not pinned", (await sec.evaluate((e) => getComputedStyle(e).position)) !== "fixed" && (await p.evaluate(() => document.querySelector(".pin-spacer") === null)));
+ck("no page errors", errs.length === 0); if (errs.length) console.log(errs);
+const m = await (await br.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true })).newPage(); await m.goto(B + "/", { waitUntil: "networkidle" });
+ck("mobile: no horizontal page scroll", await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+await br.close(); console.log(fails ? "FAILED" : "ALL MOTION4 PASS"); process.exit(fails ? 1 : 0);

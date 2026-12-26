@@ -1,0 +1,20 @@
+import { AttributeDef } from "@/lib/types";
+export const attributes: AttributeDef[] = [
+  { key: "fabric", label: "Fabric", type: "enum", filterable: true, group: "spec" },
+  { key: "fit", label: "Fit", type: "enum", filterable: true, group: "fit" },
+  { key: "care", label: "Care", type: "text", filterable: false, group: "care" },
+  { key: "origin", label: "Made in", type: "enum", filterable: true, group: "spec" },
+  { key: "leather", label: "Leather", type: "enum", filterable: true, group: "spec" },
+  { key: "dimensions", label: "Width × Height × Depth", type: "text", filterable: false, group: "dimensions" },
+  { key: "hardware", label: "Hardware", type: "enum", filterable: true, group: "spec" },
+  { key: "wood", label: "Wood", type: "enum", filterable: true, group: "spec" },
+  { key: "assembly", label: "Assembly", type: "enum", filterable: true, group: "dimensions" },
+  { key: "finish", label: "Finish", type: "enum", filterable: true, group: "spec" },
+  { key: "skinType", label: "Skin type", type: "enum", filterable: true, group: "ingredients" },
+  { key: "ingredients", label: "Key ingredients", type: "text", filterable: false, group: "ingredients" },
+  { key: "volume", label: "Volume", type: "text", filterable: false, group: "spec" },
+  { key: "connectivity", label: "Connectivity", type: "enum", filterable: true, group: "tech" },
+  { key: "battery", label: "Battery life", type: "text", filterable: false, group: "tech" },
+  { key: "warranty", label: "Warranty", type: "enum", filterable: true, group: "tech" },
+  { key: "compatibility", label: "Compatibility", type: "text", filterable: false, group: "tech" },
+];

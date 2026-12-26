@@ -1,0 +1,16 @@
+const fs = require("fs"), http = require("http"), path = require("path"); const { chromium } = require("playwright");
+const OUT = process.env.OUTDIR || "/tmp/maison/public/images/products"; const prods = JSON.parse(fs.readFileSync("/tmp/gen/prods.json", "utf8"));
+const src = fs.readFileSync("/tmp/gen/run.cjs", "utf8"); const MAP = eval("(" + /const MAP = (\{[\s\S]*?\n\});/.exec(src)[1] + ")"); const DEFAULT = { glass: "#d9d2bd", wood: "#b08a5c", wax: "#e8d9a8", ceramic: "#cfc6b4", marble: "#e4e1da" };
+const names = {}; { let cur = null; for (const l of fs.readFileSync("/tmp/out/All image file names.txt", "utf8").split("\n")) { const m = /^\[([^\]]+)\]/.exec(l); if (m) { cur = m[1]; names[cur] = []; } else if (cur && l.trim().endsWith(".jpg")) names[cur].push(l.trim().replace(/\s+\[HAVE\]$/, "")); } }
+const THREE_D = new Set("handbag bucket hobo duffle clutch wallet cardholder passport pouch coin organizer chair desk sideboard sofa bedside bookcase stool vase throw candles bedding tray carafe dropper jar pump tube spray mask balm headphones speaker turntable lamp pspeaker earbuds".split(" "));
+const srv = http.createServer((q, r) => { const f = path.join("/tmp/gen3d", decodeURIComponent(q.url.split("?")[0])); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": f.endsWith(".js") || f.endsWith(".mjs") ? "text/javascript" : f.endsWith(".html") ? "text/html" : "application/octet-stream" }); r.end(d); }); }).listen(4555);
+(async () => {
+  const b = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--use-angle=swiftshader"] }); const p = await b.newPage({ viewport: { width: 1000, height: 1250 } }); p.on("pageerror", (e) => console.log("ERR", e.message)); p.on("console", (m) => m.type() === "error" && console.log("C", m.text()));
+  await p.goto("http://localhost:4555/page.html"); await p.waitForFunction("window.ready", null, { timeout: 30000 }); let n = 0; const t0 = Date.now(); const only = process.env.ONLY && process.env.ONLY.split(",");
+  for (const pr of prods) { if (pr.real) continue; const base = pr.title.replace(/ II$/, ""); const m = MAP[base]; if (!m || !THREE_D.has(m[0])) continue; if (only && !only.includes(pr.title)) continue; const files = names[pr.id]; if (!files || files.length < 5) continue; const hex = (pr.colors[0] && pr.colors[0].hex) || DEFAULT[m[1]] || "#b9b5a6";
+    for (let i = 0; i < 5; i++) { await p.evaluate((a) => window.render(a), { kind: m[0], mat: m[1], hex, shot: i, place: m[2] });
+      await p.evaluate(() => { const ov = document.getElementById("ov"); ov.innerHTML = '<div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 36%,rgba(255,255,255,.28) 0%,rgba(255,255,255,0) 55%)"></div><div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 62%,rgba(0,0,0,.2) 100%)"></div><div style="position:absolute;left:30px;bottom:24px;font:15px/1 IBM Plex Mono,monospace;letter-spacing:2px;color:#000;opacity:.4">ILLUSTRATION · PROTOTYPE</div>'; });
+      await p.locator("#wrap").screenshot({ path: `${OUT}/${files[i]}`, type: "jpeg", quality: 62 }); n++; }
+    console.log(pr.title, ((Date.now() - t0) / 1000).toFixed(0) + "s"); }
+  console.log("rendered", n); await b.close(); srv.close();
+})();

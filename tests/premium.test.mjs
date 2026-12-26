@@ -1,0 +1,14 @@
+import { createRequire } from "node:module"; const { chromium } = createRequire(import.meta.url)("playwright");
+const B = "http://127.0.0.1:3111"; const br = await chromium.launch(); let f = 0; const ck = (n, c) => { console.log(c ? "PASS" : "FAIL", n); if (!c) f++; };
+const p = await (await br.newContext({ viewport: { width: 1360, height: 860 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+await p.goto(B + "/", { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
+await p.mouse.move(680, 500); const hdr = p.locator(".site-hdr"); const sy = (y) => p.evaluate((y) => (window.__lenis ? window.__lenis.scrollTo(y, { immediate: true }) : scrollTo(0, y)), y);
+ck("header visible at top", !(await hdr.evaluate((e) => e.classList.contains("hdr-hide"))));
+await sy(700); await p.waitForTimeout(150); await sy(1100); await p.waitForTimeout(700); ck("header tucks away while scrolling down", await hdr.evaluate((e) => e.classList.contains("hdr-hide")));
+await sy(900); await p.waitForTimeout(700); ck("header returns on scroll up", !(await hdr.evaluate((e) => e.classList.contains("hdr-hide"))));
+await sy(0); await p.waitForTimeout(300);
+await p.evaluate(() => document.querySelector('a[href="/about"]')?.click()); await p.waitForTimeout(350); ck("4-strip page transition mounts", (await p.locator(".curtain3 i").count()) === 4); await p.screenshot({ path: "/tmp/strip.png" }); await p.waitForTimeout(1200); ck("transition cleans up", (await p.locator(".curtain3").count()) === 0);
+await p.goto(B + "/", { waitUntil: "networkidle" }); await sy(1800); await p.waitForTimeout(1500);
+ck("hairline draws in (Departments)", await p.locator('[data-draw].drawn').count() > 0 || (await p.locator("[data-draw]").count()) === 0);
+ck("no page errors", errs.length === 0); if (errs.length) console.log(errs);
+await br.close(); console.log(f ? "FAILED" : "ALL PREMIUM PASS"); process.exit(f ? 1 : 0);

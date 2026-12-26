@@ -1,0 +1,11 @@
+import { createRequire } from "node:module"; const { chromium } = createRequire(import.meta.url)("playwright");
+const br = await chromium.launch(); let f = 0; const ck = (n, c) => { console.log(c ? "PASS" : "FAIL", n); if (!c) f++; };
+const p = await (await br.newContext({ viewport: { width: 1360, height: 900 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+await p.goto("http://127.0.0.1:3111/c/women", { waitUntil: "networkidle" }); await p.waitForTimeout(1500);
+const card = p.locator("article.skew-card").first(); await card.scrollIntoViewIfNeeded(); await card.hover(); await p.waitForTimeout(500);
+ck("card image spins on hover", await card.evaluate((a) => { const el = a.querySelector("[data-wipe] > *"); return getComputedStyle(el).animationName === "card-spin"; }));
+const href = await card.locator("a").first().getAttribute("href"); await p.goto("http://127.0.0.1:3111" + href, { waitUntil: "commit" });
+let auto = false; for (let i = 0; i < 60 && !auto; i++) { await p.waitForTimeout(100); auto = await p.evaluate(() => !!document.querySelector("[data-morph-target].pdp-spin")); } ck("PDP image auto-spins once", auto);
+await p.waitForTimeout(2500); ck("spin ends", await p.evaluate(() => !document.querySelector(".pdp-spin")));
+await p.getByRole("button", { name: /spin 360/i }).click(); await p.waitForTimeout(300); ck("Spin 360° button spins", await p.evaluate(() => !!document.querySelector("[data-morph-target].pdp-spin")));
+ck("no page errors", errs.length === 0); await br.close(); console.log(f ? "FAILED" : "ALL SPIN PASS"); process.exit(f ? 1 : 0);

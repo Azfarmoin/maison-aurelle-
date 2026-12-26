@@ -1,0 +1,11 @@
+import { createRequire } from "node:module"; const { chromium } = createRequire(import.meta.url)("playwright");
+const B = "http://127.0.0.1:3111"; const br = await chromium.launch(); let f = 0; const ck = (n, c) => { console.log(c ? "PASS" : "FAIL", n); if (!c) f++; };
+const slug = (await (await fetch(B + "/search?q=bucket")).text()).match(/\/product\/([a-z0-9-]+)/)[1];
+const p = await (await br.newContext({ viewport: { width: 1360, height: 860 } })).newPage();
+await p.goto(B + "/product/" + slug, { waitUntil: "networkidle" }); await p.waitForTimeout(1800);
+const btn = p.locator("button.zoom-in").first(); const box = await btn.boundingBox();
+await p.mouse.move(box.x + box.width * .7, box.y + box.height * .3); await p.waitForTimeout(1500);
+const t = await btn.locator(".zoom-inner").evaluate((e) => getComputedStyle(e).transform); ck("image magnifies under pointer (" + t.slice(0, 24) + ")", /matrix\(1\.[5-9]|matrix\(2/.test(t));
+await p.screenshot({ path: "/tmp/zoom.png" });
+await p.mouse.click(box.x + box.width * .7, box.y + box.height * .3); await p.waitForTimeout(900); ck("click still opens the lightbox", (await p.getByRole("dialog").count()) > 0);
+await br.close(); console.log(f ? "FAILED" : "ALL ZOOM PASS"); process.exit(f ? 1 : 0);

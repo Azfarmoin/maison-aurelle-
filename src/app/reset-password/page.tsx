@@ -1,0 +1,10 @@
+"use client";
+import Link from "next/link"; import { useRouter } from "next/navigation"; import { useState } from "react"; import { browserClient } from "@/lib/supabase/client"; import { useAuth } from "@/lib/auth";
+export default function Reset() {
+  const sb = browserClient(); const { user, loading } = useAuth(); const router = useRouter(); const [pw, setPw] = useState(""); const [pw2, setPw2] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  const submit = async (e: React.FormEvent) => { e.preventDefault(); if (!sb || busy) return; if (pw.length < 8) return setErr("Use at least 8 characters."); if (pw !== pw2) return setErr("Passwords don’t match."); setBusy(true); setErr("");
+    const { error } = await sb.auth.updateUser({ password: pw }); setBusy(false); if (error) return setErr("Couldn’t update the password. The link may have expired."); router.push("/account"); router.refresh(); };
+  return (<div className="wrap py-14"><p className="t-micro text-fog">Account</p><h1 className="t-xl mt-2">Choose a new password</h1>
+    {!sb ? <p className="mt-6 text-sm text-signal" role="alert">Accounts aren’t configured on this server yet.</p> : loading ? <div className="skel mt-8 h-24 max-w-md" /> : !user ? <p className="mt-8 max-w-md text-sm">This link is invalid or has expired. <Link href="/forgot-password" className="ulink">Request a new one</Link>.</p> :
+    <form onSubmit={submit} noValidate className="mt-10 max-w-md space-y-6"><label className="block"><span className="t-micro text-fog">New password</span><input className="field" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></label><label className="block"><span className="t-micro text-fog">Repeat password</span><input className="field" type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} /></label>{err && <p role="alert" className="t-micro text-signal">{err}</p>}<button className="btn btn-solid w-full" disabled={busy}>{busy ? "Saving…" : "Update password"}</button></form>}</div>);
+}

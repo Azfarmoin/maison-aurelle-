@@ -1,0 +1,16 @@
+import { createRequire } from "node:module"; const { chromium } = createRequire(import.meta.url)("playwright"); import { products } from "./cat.mjs";
+const B = "http://127.0.0.1:3111", M = "http://127.0.0.1:4010"; const br = await chromium.launch(); let fails = 0; const ck = (n, c) => { console.log(c ? "PASS" : "FAIL", n); if (!c) fails++; };
+const sku = products[0].variants[0].sku; await fetch(M + "/__stock", { method: "POST", body: JSON.stringify({ sku, stock: 50 }) });
+const p = await (await br.newContext({ viewport: { width: 1360, height: 860 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+await p.goto(B + "/register"); await p.getByLabel("Full name").fill("Ada Lovelace"); await p.getByLabel("Email").fill("new@example.com"); await p.getByLabel(/Password/).fill("short"); await p.getByRole("button", { name: "Create account" }).click();
+ck("short password rejected client-side", await p.getByText("at least 8").isVisible());
+await p.getByLabel(/Password/).fill("longenough1"); await p.getByRole("button", { name: "Create account" }).click(); await p.getByText("Check your email").waitFor({ timeout: 5000 }).catch(() => {}); ck("register -> check-your-email screen", await p.getByText("Check your email").isVisible());
+await p.goto(B + "/login"); await p.getByLabel("Email").fill("ada@example.com"); await p.getByLabel("Password").fill("wrong"); await p.getByRole("button", { name: "Sign in" }).click(); await p.getByText("incorrect").waitFor({ timeout: 5000 }).catch(() => {}); ck("wrong password shows error", await p.getByText("incorrect").isVisible());
+await p.evaluate((s) => localStorage.setItem("cart", JSON.stringify(s)), [{ sku, productId: products[0].id, qty: 2 }]); await p.reload({ waitUntil: "networkidle" });
+await p.getByLabel("Email").fill("ada@example.com"); await p.getByLabel("Password").fill("correct-horse"); await p.getByRole("button", { name: "Sign in" }).click(); await p.waitForURL(/\/account/, { timeout: 8000 }).catch(() => {});
+await p.getByText("Hello, Ada").waitFor({ timeout: 8000 }).catch(() => {}); ck("login -> account shows greeting", await p.getByText("Hello, Ada").isVisible());
+ck("header shows first name", await p.locator("header a", { hasText: "Ada" }).first().isVisible());
+await p.waitForTimeout(2000); const st = (await (await fetch(M + "/__last")).json()).states; ck("local cart synced to server after login", st.length && st[0][1].cart.some((l) => l.sku === sku && l.qty >= 2));
+await p.getByRole("button", { name: "Sign out" }).click(); await p.getByText("Sign in to see your orders").waitFor({ timeout: 5000 }).catch(() => {}); ck("sign out returns to prompt", await p.getByText("Sign in to see your orders").isVisible());
+ck("sign out clears local bag", (await p.evaluate(() => JSON.parse(localStorage.getItem("cart") || "[]").length)) === 0);
+ck("no page errors " + errs.join("|"), !errs.length); await br.close(); console.log(fails ? `${fails} FAILED` : "ALL AUTH UI PASS"); process.exit(fails ? 1 : 0);

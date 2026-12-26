@@ -1,0 +1,12 @@
+import { createRequire } from "node:module"; const { chromium } = createRequire(import.meta.url)("playwright");
+const B = "http://127.0.0.1:3111"; const br = await chromium.launch(); let f = 0; const ck = (n, c) => { console.log(c ? "PASS" : "FAIL", n); if (!c) f++; };
+const slug = (await (await fetch(B + "/search?q=bucket")).text()).match(/\/product\/([a-z0-9-]+)/)[1];
+const p = await (await br.newContext({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true })).newPage();
+await p.goto(B + "/product/" + slug, { waitUntil: "networkidle" }); await p.waitForTimeout(800);
+const bar = p.locator("[data-sticky-bar]");
+ck("sticky bar hidden at top", (await bar.getAttribute("aria-hidden")) === "true");
+await p.evaluate(() => scrollTo(0, 1400)); await p.waitForTimeout(900);
+ck("sticky bar shown after scrolling past button", (await bar.getAttribute("aria-hidden")) === "false");
+const chat = p.getByRole("button", { name: /Ask Aurelle/ }); const bx = await chat.boundingBox(); ck("chat launcher compact on phone (w=" + Math.round(bx.width) + ")", bx.width < 70);
+await bar.locator("button").click(); await p.waitForTimeout(900); ck("choose options scrolls back to the main button", (await p.evaluate(() => scrollY)) < 1400);
+await br.close(); console.log(f ? "FAILED" : "ALL STICKY PASS"); process.exit(f ? 1 : 0);

@@ -1,0 +1,12 @@
+import { createRequire } from "node:module"; const { chromium } = createRequire(import.meta.url)("playwright");
+const br = await chromium.launch(); let f = 0; const ck = (n, c) => { console.log(c ? "PASS" : "FAIL", n); if (!c) f++; };
+const p = await (await br.newContext({ viewport: { width: 1360, height: 900 } })).newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+await p.goto("http://127.0.0.1:3111/c/women", { waitUntil: "networkidle" }); await p.waitForTimeout(1500);
+const card = p.locator("article.skew-card").first(); await card.scrollIntoViewIfNeeded(); await card.hover(); await p.waitForTimeout(800);
+ck("crop marks fade in on card hover", await card.evaluate((a) => { const el = a.querySelector("[data-wipe]"); const cs = getComputedStyle(el, "::after"); return parseFloat(cs.opacity) > 0.3 && cs.content !== "none"; }));
+const href = await card.locator("a").first().getAttribute("href"); await p.goto("http://127.0.0.1:3111" + href, { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
+await p.locator("summary", { hasText: /^Reference/ }).click(); await p.waitForTimeout(300);
+const rows = await p.locator("details:has(summary:text-is('Reference+')) dt, details:has(summary:has-text('Reference')) dt").allInnerTexts();
+ck("reference table has ≥8 rows (" + rows.length + ")", rows.length >= 8); ck("shows a SKU", /MA-|[A-Z]{2}-\d/.test(await p.locator("details:has(summary:has-text('Reference')) dd").first().innerText()));
+ck("plate captions", (await p.getByText(/Plate 0\d \/ 0\d/).count()) >= 2);
+ck("no page errors", errs.length === 0); await br.close(); console.log(f ? "FAILED" : "ALL DETAIL PASS"); process.exit(f ? 1 : 0);

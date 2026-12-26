@@ -1,0 +1,10 @@
+// Needs: mock-servers on :4010 and a second Next instance on :3112 started with OPENROUTER_API_KEY=test-or-key OPENROUTER_API_BASE=http://127.0.0.1:4010 OPENROUTER_MODEL=vendor/test-model
+import assert from "node:assert/strict";
+const B = "http://127.0.0.1:3112", M = "http://127.0.0.1:4010"; let n = 0; const ok = (x) => { n++; console.log("PASS", x); };
+const chat = (content) => fetch(B + "/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: [{ role: "user", content }] }) });
+const sse = async (r) => { const t = await r.text(); const o = t.split("\n\n").filter(Boolean).map((l) => l.slice(5).trim()).filter((e) => e !== "[DONE]").map((e) => JSON.parse(e)); return { text: o.map((x) => x.t ?? "").join(""), meta: o.filter((x) => x.meta).pop()?.meta }; };
+let j = await (await fetch(B + "/api/chat")).json(); assert.equal(j.ai, true); assert.equal(j.provider, "openrouter"); ok("capability endpoint reports provider=openrouter");
+let r = await chat("What should I wear to a winter wedding?"); assert.equal(r.status, 200); let o = await sse(r); assert.equal(o.text, "Via OpenRouter: the Trench."); assert.equal(o.meta.src, "ai"); ok("open-ended question streams through OpenRouter");
+const last = (await (await fetch(M + "/__last")).json()).openrouter; assert.equal(last.auth, "Bearer test-or-key"); assert.equal(last.body.model, "vendor/test-model"); assert.equal(last.body.stream, true); assert.equal(last.body.max_tokens, 90); assert.equal(last.body.messages[0].role, "system"); assert.match(last.body.messages[0].content, /CATALOG/); assert.ok(last.body.messages[0].content.length < 420); assert.ok(last.referer && last.title); ok("request shape: bearer key, model, max_tokens 90, compact system prompt, attribution headers");
+r = await chat("FORCE_ERROR please"); j = await r.json(); assert.equal(r.status, 502); assert.match(j.error, /busy/i); assert.ok(!JSON.stringify(j).includes("secret upstream")); ok("upstream 429 -> friendly 502, no upstream detail leaked");
+console.log(n + " OpenRouter checks passed");
