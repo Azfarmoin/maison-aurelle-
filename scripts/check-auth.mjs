@@ -10,5 +10,11 @@ const ok = !!s.external?.email && !s.disable_signup;
 console.log("Email provider:", s.external?.email ? "ON" : "OFF");
 console.log("New sign-ups:", s.disable_signup ? "DISABLED" : "ENABLED");
 console.log("Email confirmation:", s.mailer_autoconfirm ? "OFF (instant accounts)" : "ON (user confirms via email link)");
+const instant = !!process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.ALLOW_INSTANT_SIGNUP !== "false";
+console.log("Instant sign-up endpoint:", instant ? "READY (service-role key set)" : "NOT CONFIGURED (set SUPABASE_SERVICE_ROLE_KEY, or run `supabase login && npm run auth:setup`)");
 if (!ok) { console.error("Sign-up is not available on this Supabase project."); process.exit(1); }
-if (!s.mailer_autoconfirm) console.log("Add http://localhost:3000/auth/callback and your site's /auth/callback to Supabase → Authentication → URL Configuration → Redirect URLs.");
+if (!s.mailer_autoconfirm) {
+  console.log("Built-in Supabase email is rate-limited (2/hour) and confirmation mail may not arrive.");
+  console.log("Fix without email: set SUPABASE_SERVICE_ROLE_KEY in .env.local, or run `supabase login && npm run auth:setup`, or turn OFF 'Confirm email' in Supabase → Authentication → Providers → Email.");
+  console.log("Also add http://localhost:3000/auth/callback and your site's /auth/callback to Supabase → Authentication → URL Configuration → Redirect URLs.");
+}

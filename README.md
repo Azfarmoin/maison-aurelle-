@@ -55,12 +55,14 @@ npm run verify:supabase                         # smoke test once SUPABASE_SERVI
 ### Sign up & create account (live Supabase Auth)
 `/register` creates a Supabase Auth user with the full name in `user_metadata` and connects to the live project `uckhopmosqxbrvjahkuz` using the publishable key. `npm run auth:check` reports the live auth settings.
 
-1. User submits name, email, password + confirmation at `/register`.
-2. `sb.auth.signUp(...)` creates the user in `auth.users`; the `handle_new_user` trigger (or `/auth/callback` fallback after `0003_profile_insert.sql`) creates their `public.profiles` row.
-3. If email confirmation is **on** (current live setting: `mailer_autoconfirm: false`), Supabase emails a confirmation link to `.../auth/callback?next=/account`. `src/app/auth/callback/route.ts` exchanges the PKCE code for a session, ensures the profile row, and signs the user into `/account`. The "Check your email" screen has a **Resend confirmation** button (60 s cooldown; Supabase rate limits apply).
-4. If email confirmation is **off**, `signUp` returns a session immediately and the user goes straight to `/account`.
+**Why no email arrives:** the live project has `mailer_autoconfirm: false` (email confirmation ON). Supabase's built-in SMTP is for prototyping only — it is rate-limited (about 2 emails/hour), sends only to the project owner's address on the free plan, and frequently lands in spam. To create an account without waiting on that email, use one of these two options:
 
-**Supabase Dashboard setup** (Authentication → URL Configuration → Redirect URLs) — add these so confirmation and reset links work:
+- **Option A — instant account creation via server (recommended for this prototype):** add `SUPABASE_SERVICE_ROLE_KEY` (Supabase Dashboard → Project Settings → API Keys → `service_role`) to `.env.local`. `/register` then calls `POST /api/register`, which creates a *confirmed* user (`email_confirm: true`, also confirming any previously stuck unconfirmed account), upserts `public.profiles`, and signs the browser straight into `/account`. Set `ALLOW_INSTANT_SIGNUP=false` to disable this endpoint on a public deployment.
+- **Option B — turn off email confirmation on the project:** run `supabase login && npm run auth:setup` (uses the Supabase Management API to set `mailer_autoconfirm: true` and register redirect URLs), or in the Dashboard go to Authentication → Providers → Email and turn **off** "Confirm email". Then `sb.auth.signUp(...)` returns a session immediately. Re-run `npm run auth:check` to confirm.
+
+Without either option, `/register` uses standard `signUp`, shows the "Check your email" screen with a **Resend confirmation** button (60 s cooldown), and displays the troubleshooting tip above. If a confirmation link does arrive, `src/app/auth/callback/route.ts` exchanges the PKCE code for a session, ensures the profile row, and signs the user into `/account`. Run `supabase/migrations/0003_profile_insert.sql` in the SQL Editor if you want profile self-insert even on a shared project without the sign-up trigger.
+
+**Supabase Dashboard setup** (Authentication → URL Configuration → Redirect URLs) — add these so confirmation and reset links work (also set Site URL to your origin):
 ```
 http://localhost:3000/auth/callback
 http://localhost:3000/account
@@ -69,7 +71,6 @@ https://YOUR-SITE/auth/callback
 https://YOUR-SITE/account
 https://YOUR-SITE/reset-password
 ```
-Also set Site URL to your local or deployed origin. For instant account creation while prototyping, turn **off** "Confirm email" at Authentication → Providers → Email (then re-run `npm run auth:check`). Run `supabase/migrations/0003_profile_insert.sql` in the SQL Editor if you want profile self-insert even on a shared project without the sign-up trigger.
 
 ## 2. Chat assistant ("Ask Aurelle") — OpenRouter
 OpenRouter is configured in `.env.local` (server-only; it never reaches the browser) and takes priority when `OPENROUTER_API_KEY` is set:

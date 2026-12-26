@@ -10,6 +10,7 @@
     "gemini:models": "node scripts/list-gemini-models.mjs",
     "verify:supabase": "node scripts/verify-supabase.mjs",
     "auth:check": "node scripts/check-auth.mjs",
+    "auth:setup": "node scripts/setup-auth.mjs",
     "images:index": "node scripts/index-images.mjs",
     "prebuild": "node scripts/index-images.mjs",
     "predev": "node scripts/index-images.mjs",
