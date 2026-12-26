@@ -22,7 +22,10 @@ export async function GET(req: NextRequest) {
   try {
     const { data: { user } } = await sb.auth.getUser();
     const name = String(user?.user_metadata?.name ?? "").trim().slice(0, 120);
-    if (user && name) await sb.from("profiles").upsert({ id: user.id, name }, { onConflict: "id" });
+    if (user && name) {
+      const a = await sb.from("profiles").upsert({ id: user.id, name }, { onConflict: "id" });
+      if (a.error) await sb.from("profiles").upsert({ id: user.id, full_name: name }, { onConflict: "id" });
+    }
   } catch { /* trigger already created the profile, or policy not yet applied */ }
   return response;
 }

@@ -53,6 +53,10 @@ export async function POST(req: Request) {
     if (upd.error) return json({ error: friendly(upd.error.message) }, 400);
     id = uid;
   }
-  if (id) await db.from("profiles").upsert({ id, name }, { onConflict: "id" });
+  if (id) {
+    // Shared projects may name the column `full_name` instead of `name`.
+    const a = await db.from("profiles").upsert({ id, name }, { onConflict: "id" });
+    if (a.error) await db.from("profiles").upsert({ id, full_name: name }, { onConflict: "id" });
+  }
   return json({ instant: true, id }, 201);
 }
