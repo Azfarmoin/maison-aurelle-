@@ -33,7 +33,7 @@ The live project `uckhopmosqxbrvjahkuz` is connected via `NEXT_PUBLIC_SUPABASE_U
 
 For a fresh project:
 1. Create a project at supabase.com.
-2. SQL Editor → run **`supabase/migrations/0001_init.sql`**, then **`supabase/seed.sql`** (stock for every SKU), then **`supabase/migrations/0002_features.sql`** (or `0001_init_shared_project.sql` if the project already hosts another app).
+2. SQL Editor → run **`supabase/migrations/0001_init.sql`**, then **`supabase/seed.sql`** (stock for every SKU), then **`supabase/migrations/0002_features.sql`**, then **`supabase/migrations/0003_profile_insert.sql`** (or `0001_init_shared_project.sql` instead of `0001_init.sql` if the project already hosts another app).
 3. Authentication → Providers → Email. Leave "Confirm email" **on** for real use (the register page handles the "check your email" step), or turn it off for quick local testing.
    Authentication → URL Configuration: add your site URL (and `http://localhost:3000`) to Site URL / Redirect URLs.
 4. Project Settings → API: copy the URL, anon/publishable key and service-role key into `.env.local`.
@@ -51,6 +51,25 @@ supabase link --project-ref uckhopmosqxbrvjahkuz # prompted for the DB password 
 npm run verify:supabase                         # smoke test once SUPABASE_SERVICE_ROLE_KEY is set
 ```
 `supabase link` cannot be completed non-interactively here because `supabase login` requires a human browser session and the connection string contains a `[YOUR-DATABASE-PASSWORD]` placeholder, not the real password. Alternative for automation: export `SUPABASE_ACCESS_TOKEN` (from supabase.com/dashboard/account/tokens) and run `supabase link --project-ref uckhopmosqxbrvjahkuz`. `supabase/.temp` is gitignored; do not commit CLI state or secrets.
+
+### Sign up & create account (live Supabase Auth)
+`/register` creates a Supabase Auth user with the full name in `user_metadata` and connects to the live project `uckhopmosqxbrvjahkuz` using the publishable key. `npm run auth:check` reports the live auth settings.
+
+1. User submits name, email, password + confirmation at `/register`.
+2. `sb.auth.signUp(...)` creates the user in `auth.users`; the `handle_new_user` trigger (or `/auth/callback` fallback after `0003_profile_insert.sql`) creates their `public.profiles` row.
+3. If email confirmation is **on** (current live setting: `mailer_autoconfirm: false`), Supabase emails a confirmation link to `.../auth/callback?next=/account`. `src/app/auth/callback/route.ts` exchanges the PKCE code for a session, ensures the profile row, and signs the user into `/account`. The "Check your email" screen has a **Resend confirmation** button (60 s cooldown; Supabase rate limits apply).
+4. If email confirmation is **off**, `signUp` returns a session immediately and the user goes straight to `/account`.
+
+**Supabase Dashboard setup** (Authentication → URL Configuration → Redirect URLs) — add these so confirmation and reset links work:
+```
+http://localhost:3000/auth/callback
+http://localhost:3000/account
+http://localhost:3000/reset-password
+https://YOUR-SITE/auth/callback
+https://YOUR-SITE/account
+https://YOUR-SITE/reset-password
+```
+Also set Site URL to your local or deployed origin. For instant account creation while prototyping, turn **off** "Confirm email" at Authentication → Providers → Email (then re-run `npm run auth:check`). Run `supabase/migrations/0003_profile_insert.sql` in the SQL Editor if you want profile self-insert even on a shared project without the sign-up trigger.
 
 ## 2. Chat assistant ("Ask Aurelle") — OpenRouter
 OpenRouter is configured in `.env.local` (server-only; it never reaches the browser) and takes priority when `OPENROUTER_API_KEY` is set:

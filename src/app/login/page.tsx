@@ -1,7 +1,12 @@
 "use client";
-import Link from "next/link"; import { useRouter } from "next/navigation"; import { useState } from "react"; import { browserClient } from "@/lib/supabase/client";
+import Link from "next/link"; import { useRouter } from "next/navigation"; import { useEffect, useState } from "react"; import { browserClient } from "@/lib/supabase/client";
 export default function Login() {
-  const sb = browserClient(); const router = useRouter(); const [email, setEmail] = useState(""); const [pw, setPw] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  const sb = browserClient(); const router = useRouter(); const [email, setEmail] = useState(""); const [pw, setPw] = useState("");
+  const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  useEffect(() => { const e = new URLSearchParams(location.search).get("error");
+    if (e === "confirm-failed") setErr("That confirmation link has expired or was already used. Sign in, or create an account again.");
+    else if (e === "missing-code") setErr("Open the confirmation link from your email to activate your account.");
+    else if (e === "not-configured") setErr("Accounts aren’t configured on this server yet."); }, []);
   const submit = async (e: React.FormEvent) => { e.preventDefault(); if (!sb) return; setBusy(true); setErr("");
     const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password: pw }); setBusy(false);
     if (error) return setErr(/confirm/i.test(error.message) ? "Please confirm your email first. Check your inbox." : "Email or password is incorrect.");
