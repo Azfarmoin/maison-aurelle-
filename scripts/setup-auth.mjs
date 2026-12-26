@@ -11,7 +11,7 @@ if (existsSync(".env.local")) for (const l of readFileSync(".env.local", "utf8")
 const url = env.NEXT_PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const ref = url?.match(/https:\/\/([^.]+)\.supabase\.co/)?.[1];
 const site = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-let token = process.env.SUPABASE_ACCESS_TOKEN;
+let token = process.env.SUPABASE_ACCESS_TOKEN || env.SUPABASE_ACCESS_TOKEN;
 if (!token) {
   const p = join(homedir(), ".supabase", "access-token");
   if (existsSync(p)) token = readFileSync(p, "utf8").trim();
@@ -20,7 +20,7 @@ if (!ref || !token) {
   console.error("Missing Supabase project ref or access token. Run `supabase login` first (or set SUPABASE_ACCESS_TOKEN), then `npm run auth:setup`.");
   process.exit(1);
 }
-const origins = Array.from(new Set([site.replace(/\/$/, ""), "http://localhost:3000", "http://127.0.0.1:3000"]));
+const origins = Array.from(new Set([site.replace(/\/$/, ""), "http://localhost:3000", "http://127.0.0.1:3000", "https://maison-aurelle-fawn.vercel.app", ...(process.env.DEPLOYED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean)]));
 const allow = origins.flatMap((o) => [`${o}/auth/callback`, `${o}/account`, `${o}/reset-password`]).join(",");
 const r = await fetch(`https://api.supabase.com/v1/projects/${ref}/auth/config`, {
   method: "PATCH",

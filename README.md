@@ -55,9 +55,9 @@ npm run verify:supabase                         # smoke test once SUPABASE_SERVI
 ### Sign up & create account (live Supabase Auth)
 `/register` creates a Supabase Auth user with the full name in `user_metadata` and connects to the live project `uckhopmosqxbrvjahkuz` using the publishable key. `npm run auth:check` reports the live auth settings.
 
-**Why no email arrives:** the live project has `mailer_autoconfirm: false` (email confirmation ON). Supabase's built-in SMTP is for prototyping only — it is rate-limited (about 2 emails/hour), sends only to the project owner's address on the free plan, and frequently lands in spam. To create an account without waiting on that email, use one of these two options:
+**Why no email arrives:** the live project has `mailer_autoconfirm: false` (email confirmation ON). Supabase's built-in SMTP is for prototyping only — it is rate-limited (about 2 emails/hour), sends only to the project owner's address on the free plan, and frequently lands in spam. `/register` checks `GET /api/auth/status` live against Supabase Auth and shows a one-click link to the Email provider settings plus a **Re-check** button that unlocks instant sign-up as soon as confirmation is off. To create an account without waiting on that email, use one of these two options:
 
-- **Option A — instant account creation via server (recommended for this prototype):** add `SUPABASE_SERVICE_ROLE_KEY` (Supabase Dashboard → Project Settings → API Keys → `service_role`) to `.env.local`. `/register` then calls `POST /api/register`, which creates a *confirmed* user (`email_confirm: true`, also confirming any previously stuck unconfirmed account), upserts `public.profiles`, and signs the browser straight into `/account`. Set `ALLOW_INSTANT_SIGNUP=false` to disable this endpoint on a public deployment.
+- **Option A — instant account creation via server (recommended for this prototype):** add `SUPABASE_SERVICE_ROLE_KEY` (Supabase Dashboard → Project Settings → API Keys → `service_role`) to `.env.local` and to your Vercel project's Environment Variables, then redeploy. `/register` then calls `POST /api/register`, which creates a *confirmed* user (`email_confirm: true`, also confirming any previously stuck unconfirmed account), upserts `public.profiles`, and signs the browser straight into `/account`. Set `ALLOW_INSTANT_SIGNUP=false` to disable this endpoint on a public deployment.
 - **Option B — turn off email confirmation on the project:** run `supabase login && npm run auth:setup` (uses the Supabase Management API to set `mailer_autoconfirm: true` and register redirect URLs), or in the Dashboard go to Authentication → Providers → Email and turn **off** "Confirm email". Then `sb.auth.signUp(...)` returns a session immediately. Re-run `npm run auth:check` to confirm.
 
 Without either option, `/register` uses standard `signUp`, shows the "Check your email" screen with a **Resend confirmation** button (60 s cooldown), and displays the troubleshooting tip above. If a confirmation link does arrive, `src/app/auth/callback/route.ts` exchanges the PKCE code for a session, ensures the profile row, and signs the user into `/account`. Run `supabase/migrations/0003_profile_insert.sql` in the SQL Editor if you want profile self-insert even on a shared project without the sign-up trigger.
@@ -67,6 +67,9 @@ Without either option, `/register` uses standard `signUp`, shows the "Check your
 http://localhost:3000/auth/callback
 http://localhost:3000/account
 http://localhost:3000/reset-password
+https://maison-aurelle-fawn.vercel.app/auth/callback
+https://maison-aurelle-fawn.vercel.app/account
+https://maison-aurelle-fawn.vercel.app/reset-password
 https://YOUR-SITE/auth/callback
 https://YOUR-SITE/account
 https://YOUR-SITE/reset-password

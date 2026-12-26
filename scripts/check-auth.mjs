@@ -14,7 +14,7 @@ const instant = !!process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.ALLOW_INS
 console.log("Instant sign-up endpoint:", instant ? "READY (service-role key set)" : "NOT CONFIGURED (set SUPABASE_SERVICE_ROLE_KEY, or run `supabase login && npm run auth:setup`)");
 if (!ok) { console.error("Sign-up is not available on this Supabase project."); process.exit(1); }
 if (!s.mailer_autoconfirm) {
-  console.log("Built-in Supabase email is rate-limited (2/hour) and confirmation mail may not arrive.");
+  console.log("Built-in Supabase email is rate-limited (2/hour) and on the free plan delivers only to the project owner's address.");
   console.log("Fix without email: set SUPABASE_SERVICE_ROLE_KEY in .env.local, or run `supabase login && npm run auth:setup`, or turn OFF 'Confirm email' in Supabase → Authentication → Providers → Email.");
   console.log("Also add http://localhost:3000/auth/callback and your site's /auth/callback to Supabase → Authentication → URL Configuration → Redirect URLs.");
 }
