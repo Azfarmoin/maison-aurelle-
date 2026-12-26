@@ -2,24 +2,6 @@
 
 Next.js 14 · TypeScript · Tailwind · Supabase (Postgres + Auth) · OpenRouter / Gemini chat assistant.
 
-## Live connections
-
-| Service | Value | Where it is used |
-| --- | --- | --- |
-| Supabase project URL | `https://uckhopmosqxbrvjahkuz.supabase.co` | `NEXT_PUBLIC_SUPABASE_URL` |
-| Supabase project ref | `uckhopmosqxbrvjahkuz` | `supabase link --project-ref uckhopmosqxbrvjahkuz` |
-| Supabase publishable (anon) key | `sb_publishable_9HfQ7zncF6mbuG_YNo9Qlg_s4Sj60o4` | `NEXT_PUBLIC_SUPABASE_ANON_KEY` (browser-safe, protected by RLS) |
-| Postgres connection string | `postgresql://postgres:[YOUR-DATABASE-PASSWORD]@db.uckhopmosqxbrvjahkuz.supabase.co:5432/postgres` | CLI / direct SQL only — replace `[YOUR-DATABASE-PASSWORD]` with the real password from Supabase Dashboard → Project Settings → Database |
-| Chat model provider | OpenRouter (`openai/gpt-4o-mini`) | `OPENROUTER_API_KEY` + `OPENROUTER_MODEL` in `.env.local`, **server-only** |
-
-The OpenRouter API key and the Supabase service-role key are **secrets**: they are stored only in `.env.local` (gitignored) and must never be committed to git, put in README/docs, or sent to the browser. `.env.local` in this workspace is already filled with the live Supabase URL, publishable key, OpenRouter key and verified model.
-
-**Still needed to finish live server-side setup** (get from Supabase Dashboard → Project Settings → API / Database):
-- `SUPABASE_SERVICE_ROLE_KEY` in `.env.local` — required for server-side order creation, stock decrements and `npm run verify:supabase` (server-only).
-- Your Supabase account access token or database password to complete `supabase login` + `supabase link` (see below).
-- `ADMIN_EMAILS` in `.env.local` for `/admin` access.
-
-## Run locally
 ```bash
 npm install
 cp .env.local.example .env.local   # .env.local is already configured here; fill in any missing keys
